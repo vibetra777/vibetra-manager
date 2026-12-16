@@ -114,7 +114,7 @@ async function firstRun(){try{const d=db.collection('users').doc(UID),m=await d.
 const $=s=>document.querySelector(s),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN'),today=()=>new Date().toLocaleDateString('en-CA');
 const fd=d=>new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-const ft=m=>`${(Math.floor(m/60)+11)%12+1}:${String(m%60).padStart(2,'0')} ${m%1440<720?'AM':'PM'}`;
+const ft=m=>isFinite(m)?`${(Math.floor(m/60)+11)%12+1}:${String(m%60).padStart(2,'0')} ${m%1440<720?'AM':'PM'}`:'--';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mo=d=>new Date(d+'-01T00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
 const paid=b=>b.payments.reduce((a,p)=>a+p.amt,0),bal=b=>b.status=='cancelled'?b.total:b.total-paid(b);
@@ -175,7 +175,7 @@ modal(`<div style="display:flex;justify-content:space-between;align-items:center
 ${live&&bal(b)>0?`<div class="g" style="margin-top:12px">${F('Balance amount (₹)',`<input id="cp" type="number" value="${bal(b)}">`)}${F('Method',methods('cm'))}${F('Reference (optional)','<input id="cr">','full')}</div><button class="btn" style="width:100%;margin-top:14px" onclick="collect('${b.id}')">Record balance payment</button>`:''}
 ${live?`<h2 style="font-size:18px;margin-top:22px">Change time</h2><div class="g">${F('Start time',`<div class="g3">${hs('ts')}${ms('ts')}</div>`)}${F('End time',`<div class="g3">${hs('te')}${ms('te')}</div>`)}</div><button class="btn" style="width:100%;margin-top:14px" onclick="newTime('${b.id}')">Save new time</button>`:''}
 <div class="row"><a class="ghost" style="text-decoration:underline" target="_blank" href="${waURL(b,waTxt(b))}">WhatsApp</a>${live?`<button class="btn" onclick="cancelB('${b.id}')">Cancel booking</button>`:'<span></span>'}<button class="ghost" onclick="closeM()">Close</button></div>`);
-if(live){tset('ts',b.start);tset('te',b.end)}}
+if(live){tset('ts',b.start);tset('te',isFinite(b.end)?b.end:b.start+120)}}
 function collect(id){const b=S.bookings.find(x=>x.id==id),a=+$('#cp').value;if(!(a>0))return;b.payments.push({amt:a,date:today(),method:$('#cm').value,ref:v('cr'),kind:'balance'});save();closeM();render()}
 function newTime(id){const b=S.bookings.find(x=>x.id==id),s=tm('ts'),e=tm('te');if(e<=s)return alert('End time must be after start time.');
  const o=dayList(b.date).find(o=>o.id!=id&&s<o.end&&e>o.start);if(o)return alert(`Clashes with ${o.name}'s slot (${ft(o.start)} - ${ft(o.end)}).`);b.start=s;b.end=e;save();closeM();render()}
@@ -197,7 +197,7 @@ ${F('Advance method',methods('bm'))}${F('Transaction ref (optional)','<input id=
  $('#sh').value=2;$('#sa').value='PM';pkChange()}
 const pkChange=()=>{const p=pkg($('#bp').value);if(p)$('#bg').value=p.inc};
 function saveB(){const p=pkg($('#bp').value),d=$('#bd').value,s=tm('s');let e=tm('e');const g=+$('#bg').value,name=v('bn');
- if(e===null)e=s+p.dur;if(e<=s)return alert('End time must be after start time.');
+  if(e===null)e=s+(+p.dur||120);if(e<=s)return alert('End time must be after start time.');
  if(!name||!d||v('bph').length<10)return alert('Customer name, date and a 10-digit phone number are required.');if(g>p.max)return alert(`Max ${p.max} guests for this package.`);
  for(const o of dayList(d)){if(s<o.end&&e>o.start)return alert(`Clashes with ${o.name}'s slot (${ft(o.start)} - ${ft(o.end)}).`)}
  const total=p.price+Math.max(0,g-p.inc)*p.rate+(+$('#ba').value||0),adv=+$('#bad').value||0,b={id:uid(),type:v('bt'),pkgName:p.name,date:d,start:s,end:e,name,phone:v('bph'),guests:g,total,status:'confirmed',payments:[]};
