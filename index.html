@@ -73,7 +73,7 @@ td::before{content:attr(data-label);color:var(--muted);font-size:13px;font-weigh
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto}}
 @media print{body *{visibility:hidden}}
 </style></head><body>
-<div id="login"><div class="card"><h2>VIBETRA</h2><p class="sub" id="lsub">Enter PIN</p><br><input id="em" type="email" placeholder="Email" autocomplete="username" style="display:none;margin-bottom:10px"><input id="pin" type="password" placeholder="PIN" autocomplete="current-password" onkeydown="if(event.key=='Enter')login()"><div class="row"><button class="btn" style="width:100%" onclick="login()">Login</button></div></div></div>
+<div id="login"><div class="card"><h2>VIBETRA</h2><p class="sub" id="lsub">Enter PIN</p><br><input id="lem" type="email" placeholder="Email" autocomplete="username" style="display:none;margin-bottom:10px"><input id="pin" type="password" placeholder="PIN" autocomplete="current-password" onkeydown="if(event.key=='Enter')login()"><div class="row"><button class="btn" style="width:100%" onclick="login()">Login</button></div></div></div>
 <header><b>VIBETRA</b><div><button class="btn" onclick="newBooking()">New Booking</button><button class="ghost" onclick="logout()">Logout</button></div></header>
 <div class="layout"><nav id="nav"></nav><main id="main"></main></div><div id="modal"></div>
 <script>
@@ -231,10 +231,10 @@ async function pdf(){const m=$('#pm').value;if(!m)return;
  d.save(`VIBETRA-Report-${m}.pdf`);closeM()}
 /* ===== login ===== */
 const login=async()=>{if(LOCAL){if($('#pin').value==PIN){localStorage.setItem('vib_in','1');$('#login').style.display='none';render()}else alert('Wrong PIN');return}
- try{await auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pin').value);sessionStorage.setItem('vib_s','1');$('#pin').value=''}catch(e){alert('Login failed: wrong email or password.')}};
+ try{await auth.signInWithEmailAndPassword($('#lem').value.trim(),$('#pin').value);sessionStorage.setItem('vib_s','1');$('#pin').value=''}catch(e){alert('Login failed: wrong email or password.')}};
 const logout=()=>{if(LOCAL){localStorage.removeItem('vib_in');$('#pin').value='';$('#login').style.display='flex'}else auth.signOut()};
 if(LOCAL){if(!localStorage.getItem('vib_in'))$('#login').style.display='flex'}
-else{$('#em').style.display='block';$('#lsub').textContent='Sign in';$('#pin').placeholder='Password';$('#login').style.display='flex';
+else{$('#lem').style.display='block';$('#lsub').textContent='Sign in';$('#pin').placeholder='Password';$('#login').style.display='flex';
  if(typeof firebase=='undefined')alert('Could not load Firebase. Check your internet connection.');
  else{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
   const boot=()=>auth.onAuthStateChanged(u=>{if(u){$('#login').style.display='none';startCloud(u)}else{unsubs.forEach(f=>f());unsubs=[];UID=null;S=empty();$('#login').style.display='flex';render()}});
