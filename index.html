@@ -1,0 +1,244 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VIBETRA</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<style>
+/* ===== CHANGE COLORS HERE ===== */
+:root{--bg:#ffffff;--panel:#ffffff;--field:#faf7ff;--line:#e4d9fb;--accent:#7e57c2;--accent2:#a98bf0;--soft:#f1eaff;--text:#2a1f3d;--muted:#7b6f93;--good:#0f9f76;--bad:#e0345f;--shadow:rgba(126,87,194,.28)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15px 'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:var(--text)}
+a,button,input,select,.card,.slot{transition:all .22s cubic-bezier(.4,0,.2,1)}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(255,255,255,.82);backdrop-filter:blur(14px);z-index:5}
+header b{font-size:21px;letter-spacing:.5px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}header div{display:flex;gap:10px}
+.btn{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--accent2) 0%,var(--accent) 100%);color:#fff;border:0;border-radius:14px;padding:12px 20px;font-weight:700;cursor:pointer;box-shadow:0 8px 18px -6px var(--shadow),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.08)}
+.btn::before{content:"";position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(rgba(255,255,255,.38),rgba(255,255,255,.04));pointer-events:none}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 24px -8px var(--shadow),inset 0 1px 0 rgba(255,255,255,.6)}.btn:active{transform:translateY(0) scale(.98)}
+.ghost{background:linear-gradient(#fff,var(--soft));border:1px solid var(--line);border-radius:12px;padding:10px 16px;cursor:pointer;color:var(--accent);font-weight:600;box-shadow:inset 0 1px 0 #fff}
+.ghost:hover{border-color:var(--accent2);background:var(--soft);transform:translateY(-1px)}
+.layout{display:flex;min-height:calc(100vh - 66px)}
+nav{position:fixed;top:66px;bottom:0;left:0;overflow-y:auto;z-index:4;width:285px;border-right:1px solid var(--line);padding:18px 16px;background:linear-gradient(180deg,#fff,#fbf9ff)}
+nav a{display:block;padding:13px 18px;border-radius:14px;margin-bottom:6px;color:var(--text);cursor:pointer;font-weight:500}
+nav a:hover{background:var(--soft);transform:translateX(3px)}
+nav a.on{color:#fff;font-weight:600;background:linear-gradient(180deg,var(--accent2),var(--accent));box-shadow:0 8px 18px -6px var(--shadow),inset 0 1px 0 rgba(255,255,255,.5)}
+main{flex:1;margin-left:285px;padding:56px 64px;min-width:0;background:radial-gradient(900px 380px at 85% -80px,#f4edff,transparent 70%)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+h1{margin:0 0 8px;font-size:32px;letter-spacing:-.5px}h2{margin:0 0 8px;font-size:22px}.sub{color:var(--muted);margin:0}
+.card{position:relative;background:linear-gradient(160deg,#fff 0%,#fbf8ff 100%);border:1px solid var(--line);border-radius:26px;padding:22px;margin-bottom:20px;box-shadow:0 14px 34px -18px var(--shadow),inset 0 1px 0 #fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px}.stats .card{margin:0}.stats{margin-bottom:24px}
+.stats b{font-size:34px;display:block;margin-top:8px;color:var(--accent)}
+table{width:100%;border-collapse:collapse}th{text-align:left;color:var(--muted);font-size:13px;font-weight:600;padding:12px 10px}
+td{padding:16px 10px;border-top:1px solid var(--line)}
+input,select{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;outline:0;box-shadow:inset 0 1px 2px rgba(126,87,194,.06)}
+input:focus,select:focus{border-color:var(--accent2);background:#fff;box-shadow:0 0 0 4px rgba(169,139,240,.22)}
+input[type=date],input[type=month]{color-scheme:light;width:auto}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--muted)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.full{grid-column:1/-1}
+#modal{position:fixed;inset:0;background:rgba(60,40,100,.28);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:10;padding:16px;overflow:auto}
+#modal.on{display:flex;animation:fade .2s ease-out}#modal .card{width:100%;max-width:800px;margin:auto;background:#fff;border-radius:28px;padding:28px;box-shadow:0 30px 70px -20px rgba(80,50,150,.45);animation:pop .28s cubic-bezier(.2,.9,.3,1.1)}
+#modal .card .card{max-width:none;margin:0 0 18px;padding:8px 18px;border-radius:18px;background:var(--field);box-shadow:none;animation:none}@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.row{display:flex;justify-content:space-between;gap:12px;margin-top:20px}
+.badge{border:1px solid var(--line);background:var(--soft);color:var(--accent);border-radius:20px;padding:3px 11px;font-size:12px;font-weight:700}
+.pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}.pk .card{margin:0;display:flex;flex-direction:column}
+.fr{display:flex;justify-content:space-between;padding:13px 0;border-top:1px solid var(--line)}.fr:first-child{border:0}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.slot{border:1px solid var(--line);background:#fff;border-radius:16px;padding:14px 18px;margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;box-shadow:0 6px 16px -10px var(--shadow)}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line)}.sr{display:flex;align-items:center;gap:12px;flex-wrap:wrap}input[type=number]{-moz-appearance:textfield;appearance:textfield}input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.buf{opacity:.6;border-style:dashed;background:var(--soft);box-shadow:none}
+#login{position:fixed;inset:0;background:radial-gradient(700px 400px at 50% 0,#f1eaff,#fff 70%);display:none;align-items:center;justify-content:center;z-index:20}
+#login .card{width:320px;text-align:center}
+/* ===== responsive ===== */
+input,select{max-width:100%;min-width:0}main>*{max-width:1400px;margin-left:auto;margin-right:auto}.top>div:last-child{flex-wrap:wrap}.fr{gap:12px}
+@media(hover:none){.btn:hover,.ghost:hover,nav a:hover{transform:none}}
+@media(max-width:1100px){nav{width:230px}main{margin-left:230px;padding:40px 28px}}
+@media(max-width:900px){nav{display:flex;position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line);border-right:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:6}
+nav::-webkit-scrollbar{display:none}nav a{flex:none;white-space:nowrap;margin:0 4px 0 0;padding:11px 16px}nav a:hover{transform:none}
+main{margin-left:0;padding:32px 20px calc(100px + env(safe-area-inset-bottom))}header{padding:12px 18px}}
+@media(max-width:700px){h1{font-size:26px}.top{margin-bottom:20px}.top>div:last-child{width:100%}.top>div:last-child>*{flex:1 1 auto}
+table,tbody,tr,td{display:block;width:100%}table tr:first-child{display:none}
+.card:has(>table){background:none;border:0;box-shadow:none;padding:0;margin-bottom:0}
+tr{background:linear-gradient(160deg,#fff,#fbf8ff);border:1px solid var(--line);border-radius:18px;padding:6px 16px;margin-bottom:12px;box-shadow:0 10px 24px -16px var(--shadow)}
+td{display:flex;justify-content:space-between;align-items:center;gap:14px;border:0;padding:9px 0;text-align:right}td+td{border-top:1px solid #f0e9fc}
+td::before{content:attr(data-label);color:var(--muted);font-size:13px;font-weight:600;text-align:left;flex:none}td[data-label=""]::before{display:none}td[data-label=""]{justify-content:flex-end}td[colspan]{display:block;text-align:left}td[colspan]::before{display:none}
+.srow{align-items:flex-start}.sr{width:100%;justify-content:space-between}
+#modal{padding:10px;align-items:flex-start}#modal .card{padding:20px 18px;border-radius:24px}.row{flex-wrap:wrap}.row>.btn,.row>.ghost{flex:1 1 auto;text-align:center}
+.btn,.ghost,input,select{min-height:44px}input,select{font-size:16px}.stats b{font-size:28px}}
+@media(max-width:600px){.g{grid-template-columns:1fr}header b{font-size:18px}header .btn{padding:10px 14px}header .ghost{padding:9px 12px}header div{gap:8px}main{padding:24px 14px calc(100px + env(safe-area-inset-bottom))}.card{padding:18px;border-radius:22px}input[type=date],input[type=month]{width:100%}}
+@media(max-width:380px){header .btn{padding:9px 10px;font-size:13px}.g3{gap:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto}}
+@media print{body *{visibility:hidden}}
+</style></head><body>
+<div id="login"><div class="card"><h2>VIBETRA</h2><p class="sub" id="lsub">Enter PIN</p><br><input id="em" type="email" placeholder="Email" autocomplete="username" style="display:none;margin-bottom:10px"><input id="pin" type="password" placeholder="PIN" autocomplete="current-password" onkeydown="if(event.key=='Enter')login()"><div class="row"><button class="btn" style="width:100%" onclick="login()">Login</button></div></div></div>
+<header><b>VIBETRA</b><div><button class="btn" onclick="newBooking()">New Booking</button><button class="ghost" onclick="logout()">Logout</button></div></header>
+<div class="layout"><nav id="nav"></nav><main id="main"></main></div><div id="modal"></div>
+<script>
+/* ===== FIREBASE: paste your web app config here (Firebase console > Project settings > Your apps) ===== */
+const FB = {
+  apiKey: "AIzaSyBd4AbM8dxvz36wR39LwtqHMMfMeJ5OEyM",
+  authDomain: "tracker-7.firebaseapp.com",
+  projectId: "tracker-7",
+  storageBucket: "tracker-7.firebasestorage.app",
+  messagingSenderId: "1030356057739",
+  appId: "1:1030356057739:web:bacfd7a1280a1927131e8e"
+};
+const LOCAL=!FB.apiKey||FB.apiKey.startsWith('YOUR'); // until config is pasted, app runs offline-only with a PIN
+const PIN='1234'; // PIN used only in offline-only mode
+const ASK_LOGIN_EACH_TIME=true; // true = login screen every time the app/tab is opened. false = stay signed in on this device
+/* ===== DATA LAYER: swap these 2 functions for Supabase/Firebase later ===== */
+const KEY='vibetra_data';
+const seed=()=>({packages:[
+{id:'p1',name:'Movie date',desc:'Movie date',price:1299,dur:120,inc:4,max:7,rate:150},
+{id:'p2',name:'Movie date 3hr',desc:'Movie date 3 hour',price:1999,dur:180,inc:4,max:7,rate:150},
+{id:'p3',name:'Celebration package 1',desc:'',price:1599,dur:60,inc:4,max:8,rate:250},
+{id:'p4',name:'Celebration package 2',desc:'Celebration package 2 hour',price:2399,dur:120,inc:5,max:8,rate:250},
+{id:'p5',name:'Celebration package 3',desc:'',price:3199,dur:180,inc:5,max:8,rate:200}],bookings:[],expenses:[],transfers:[]});
+const COLS=['packages','bookings','expenses','transfers'],empty=()=>({packages:[],bookings:[],expenses:[],transfers:[]});
+let S=LOCAL?(JSON.parse(localStorage.getItem(KEY)||'null')||seed()):empty(),snap={},db,auth,UID=null,unsubs=[],ready={};
+const J=o=>JSON.stringify(o,(k,v)=>v&&typeof v=='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
+function save(){if(LOCAL)return localStorage.setItem(KEY,JSON.stringify(S));if(!UID)return;const ops=[];
+ COLS.forEach(c=>{const ref=db.collection('users').doc(UID).collection(c),cur={};S[c].forEach(x=>{const j=J(x);cur[x.id]=j;if(snap[c][x.id]!==j)ops.push([1,ref.doc(x.id),JSON.parse(JSON.stringify(x))])});Object.keys(snap[c]).forEach(id=>{if(!(id in cur))ops.push([0,ref.doc(id)])});snap[c]=cur});
+ for(let i=0;i<ops.length;i+=400){const b=db.batch();ops.slice(i,i+400).forEach(o=>o[0]?b.set(o[1],o[2]):b.delete(o[1]));b.commit().catch(e=>alert('Could not sync to Firebase: '+e.message))}}
+function startCloud(u){UID=u.uid;ready={};COLS.forEach(c=>snap[c]={});
+ COLS.forEach(c=>unsubs.push(db.collection('users').doc(UID).collection(c).onSnapshot(q=>{S[c]=q.docs.map(d=>d.data());snap[c]={};S[c].forEach(x=>snap[c][x.id]=J(x));
+  if(!ready[c]){ready[c]=1;if(COLS.every(k=>ready[k]))firstRun()}
+  const a=document.activeElement;if(!(a&&a.closest&&a.closest('main')&&/INPUT|SELECT/.test(a.tagName)))render()},e=>alert('Firebase: '+e.message))))}
+async function firstRun(){try{const d=db.collection('users').doc(UID),m=await d.get({source:'server'});if(m.exists&&m.data().seeded)return;
+ if(COLS.every(c=>!S[c].length)){let src=null;try{src=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}S=src||seed();save();render()}
+ await d.set({seeded:true},{merge:true})}catch(e){}}
+/* ===== helpers ===== */
+const $=s=>document.querySelector(s),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN'),today=()=>new Date().toLocaleDateString('en-CA');
+const fd=d=>new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const ft=m=>`${(Math.floor(m/60)+11)%12+1}:${String(m%60).padStart(2,'0')} ${m%1440<720?'AM':'PM'}`;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mo=d=>new Date(d+'-01T00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+const paid=b=>b.payments.reduce((a,p)=>a+p.amt,0),bal=b=>b.status=='cancelled'?b.total:b.total-paid(b);
+const pkg=id=>S.packages.find(p=>p.id==id),sum=a=>a.reduce((x,y)=>x+y,0);
+const modal=h=>{$('#modal').innerHTML=`<div class="card">${h}</div>`;$('#modal').classList.add('on')},closeM=()=>$('#modal').classList.remove('on');
+const F=(l,h,c='')=>`<div class="${c}"><label>${l}</label>${h}</div>`;
+const methods=id=>`<select id="${id}"><option>UPI</option><option>Cash</option><option>Card</option><option>Bank transfer</option></select>`;
+const tbl=(h,r,e)=>`<div class="card"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.length?r.map(x=>{let i=0;return x.replace(/<td([^>]*)>([\s\S]*?)<\/td>/g,(m,a,c)=>`<td data-label="${h[i++]||''}"${a}><span>${c}</span></td>`)}).join(''):`<tr><td colspan="${h.length}">${e}</td></tr>`}</table></div>`;
+const hs=(id,blank)=>`<select id="${id}h">${blank?'<option value="">--</option>':''}${[...Array(12)].map((_,i)=>`<option>${i+1}</option>`).join('')}</select>`;
+const ms=id=>`<select id="${id}m">${[...Array(12)].map((_,i)=>`<option>${String(i*5).padStart(2,'0')}</option>`).join('')}</select><select id="${id}a"><option>AM</option><option>PM</option></select>`;
+const tm=id=>{const h=$('#'+id+'h').value;if(!h)return null;return(+h%12)*60+ +$('#'+id+'m').value+($('#'+id+'a').value=='PM'?720:0)};
+const v=id=>$('#'+id).value.trim();
+/* ===== state & routing ===== */
+let page='dashboard',D=today(),M=today().slice(0,7),FS='';
+const pages={dashboard:'Dashboard',schedule:'Room Schedule',bookings:'All Bookings',crm:'Customers CRM',expenses:'Operating Expenses',ledger:"Mother's Ledger",reports:'Financial Reports',packages:'Package Settings'};
+const go=p=>{page=p;render();if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$('#main').animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'})};
+function render(){
+ $('#nav').innerHTML=Object.entries(pages).map(([k,n])=>`<a class="${k==page?'on':''}" onclick="go('${k}')">${n}</a>`).join('');
+ $('#main').innerHTML=R[page]();window.scrollTo(0,0);if(innerWidth<=900){const a=$('#nav a.on');a&&a.scrollIntoView({inline:'center',block:'nearest'})}}
+const head=(t,s,r='')=>`<div class="top"><div><h1>${t}</h1><p class="sub">${s}</p></div><div style="display:flex;gap:10px;align-items:center">${r}</div></div>`;
+const dayList=d=>S.bookings.filter(b=>b.date==d&&b.status!='cancelled').sort((a,b)=>a.start-b.start);
+const R={
+dashboard(){const t=today(),col=sum(allPay().filter(p=>p.date==t).map(p=>p.amt)),
+ ex=sum(S.expenses.filter(e=>e.date==t).map(e=>e.amt)),pend=sum(S.bookings.filter(b=>b.status=='confirmed').map(bal));
+ return head('Today at VIBETRA',fd(t),'<button class="btn" onclick="newBooking()">New Booking</button>')+
+ `<div class="stats"><div class="card">Today's Collections<b>${inr(col)}</b></div><div class="card">Operating Expenses<b>${inr(ex)}</b></div><div class="card">Pending Balances<b>${inr(pend)}</b></div></div>
+ <div class="card"><div class="top" style="margin:0 0 14px"><h2>Schedule for ${fd(D)}</h2><input type="date" value="${D}" onchange="D=this.value;render()"></div>${sched(D,'No bookings on this date. The room is free.',1)}</div>`},
+schedule(){return head('Room Schedule','Single room. Overlapping bookings are blocked.',`<input type="date" value="${D}" onchange="D=this.value;render()">`)+`<div class="card">${sched(D,'Nothing booked on this date.')}</div>`},
+bookings(){const l=S.bookings.filter(b=>!FS||b.status==FS).sort((a,b)=>b.date.localeCompare(a.date)||b.start-a.start);
+ return head('All Bookings','Every booking with payment status',`<select style="width:auto" onchange="FS=this.value;render()"><option value="">All statuses</option>${['confirmed','completed','cancelled'].map(s=>`<option ${FS==s?'selected':''}>${s}</option>`).join('')}</select><button class="btn" onclick="newBooking()">New Booking</button>`)+
+ tbl(['Date','Customer','Slot','Total','Balance','Status',''],l.map(b=>`<tr><td>${fd(b.date)}</td><td>${esc(b.name)}<br>${esc(b.phone)}</td><td>${ft(b.start)} - ${ft(b.end)}</td><td>${inr(b.total)}</td><td>${inr(bal(b))}</td><td><span class="badge">${b.status}</span></td><td><button class="ghost" onclick="openB('${b.id}')">Open</button></td></tr>`),'No bookings yet.')},
+crm(){return head('Customers CRM','Built automatically from bookings',`<input style="width:300px" placeholder="Search name or phone" value="${esc(window.Q||'')}" oninput="Q=this.value;$('#crmT').innerHTML=crmT()">`)+`<div id="crmT">${crmT()}</div>`},
+expenses(){const l=S.expenses.filter(e=>e.date.startsWith(M)).sort((a,b)=>b.date.localeCompare(a.date));
+ return head('Operating Expenses','Month total: '+inr(sum(l.map(e=>e.amt))),`<input type="month" value="${M}" onchange="M=this.value;render()"><button class="btn" onclick="addExp()">Add expense</button>`)+
+ tbl(['Date','Title','Vendor','Amount',''],l.map(e=>`<tr><td>${fd(e.date)}</td><td>${esc(e.title)}</td><td>${esc(e.vendor)}</td><td>${inr(e.amt)}</td><td style="text-align:right"><button class="ghost" onclick="delItem('expenses','${e.id}')">Delete</button></td></tr>`),'No expenses this month.')},
+ledger(){const l=S.transfers.filter(e=>e.date.startsWith(M)).sort((a,b)=>b.date.localeCompare(a.date));
+ return head("Mother's Ledger",'Month total: '+inr(sum(l.map(e=>e.amt))),`<input type="month" value="${M}" onchange="M=this.value;render()"><button class="btn" onclick="addTr()">Log transfer</button>`)+
+ tbl(['Date','Purpose','Method','Reference','Amount',''],l.map(e=>`<tr><td>${fd(e.date)}</td><td>${esc(e.purpose)}</td><td>${e.method}</td><td>${esc(e.ref)}</td><td>${inr(e.amt)}</td><td style="text-align:right"><button class="ghost" onclick="delItem('transfers','${e.id}')">Delete</button></td></tr>`),'No transfers this month.')},
+reports(){const r=rep(M);return head('Financial Reports',`Monthly Profit & Loss Statement · ${r.n} bookings`,`<input type="month" value="${M}" onchange="M=this.value;render()"><button class="btn" onclick="pdfModal()">Download PDF</button>`)+
+ `<div class="card">${[['Actual Realized Receipts',r.rec],['Total Operating Expenses',r.exp],['Net Operating Profit',r.net,1],['Family Transfers',r.tr],['Operating Profit minus Family Transfers',r.net-r.tr,1]].map(x=>`<div class="fr"><span>${x[0]}</span><b class="${x[2]?(x[1]<0?'bad':'good'):''}">${inr(x[1])}</b></div>`).join('')}</div>
+ <div class="card"><h2>Expenses</h2>${r.ex.length?r.ex.map(e=>`<div class="fr"><span>${fd(e.date)} · ${esc(e.title)}</span><b>${inr(e.amt)}</b></div>`).join(''):'<p class="sub">No expenses.</p>'}</div>`},
+packages(){return head('Configurable Packages & Rules','Guest limits and prices. Existing bookings keep the rates they were booked at.','<button class="btn" onclick="pkgForm()">Add package</button>')+
+ `<div class="pk">${S.packages.map(p=>`<div class="card"><div style="display:flex;justify-content:space-between"><span class="badge">custom</span><b>${inr(p.price)}</b></div><h2 style="margin-top:18px">${esc(p.name)}</h2><p class="sub">${esc(p.desc)}</p><p>${p.dur} min · ${p.inc} guests included (max ${p.max}) · ${inr(p.rate)}/extra guest</p><div style="display:flex;gap:10px;margin-top:auto;padding-top:14px"><button class="ghost" onclick="pkgForm('${p.id}')">Edit</button><button class="ghost" onclick="delItem('packages','${p.id}')">Delete</button></div></div>`).join('')}</div>`}};
+function sched(d,empty,dash){const l=dayList(d);return l.length?l.map(b=>`<div class="srow"><div><b>${dash?esc(b.name):ft(b.start)+' - '+ft(b.end)}</b><div class="sub">${dash?ft(b.start)+' - '+ft(b.end)+' · '+esc(b.pkgName):esc(b.name)+' · '+esc(b.pkgName)}</div></div><div class="sr">${dash?`<span>${inr(b.total)} (due ${inr(bal(b))})</span><a class="ghost" style="text-decoration:underline" target="_blank" href="${waURL(b,waTxt(b))}">WhatsApp</a>`:''}<button class="ghost" onclick="openB('${b.id}')">Open</button></div></div>`).join(''):`<p class="sub">${empty}</p>`}
+const allPay=()=>S.bookings.filter(b=>b.status!='cancelled'||b.keep).flatMap(b=>b.payments);
+function crmT(){const q=(window.Q||'').toLowerCase(),m={};S.bookings.forEach(b=>{const k=b.phone||b.name,c=m[k]=m[k]||{name:b.name,phone:b.phone,n:0,p:0,last:''};c.n++;c.p+=paid(b);if(b.date>c.last)c.last=b.date});
+ return tbl(['Name','Phone','Bookings','Total paid','Last visit'],Object.values(m).filter(c=>(c.name+c.phone).toLowerCase().includes(q)).map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${c.n}</td><td>${inr(c.p)}</td><td>${fd(c.last)}</td></tr>`),'No customers yet.')}
+let _cb;const ask=(m,f)=>{_cb=f;modal(`<h2>${m}</h2><div class="row"><button class="ghost" onclick="closeM()">No</button><button class="btn" onclick="closeM();_cb()">Yes, delete</button></div>`)};
+function delItem(k,id){ask('Delete this item?',()=>{S[k]=S[k].filter(x=>x.id!=id);save();render()})}
+const waURL=(b,t)=>{let p=String(b.phone).replace(/\D/g,'');if(p.length==10)p='91'+p;return `https://wa.me/${p}?text=${encodeURIComponent(t)}`};
+const waTxt=b=>`Hi ${b.name}, your VIBETRA booking is confirmed for ${fd(b.date)}, ${ft(b.start)} - ${ft(b.end)}. Total ${inr(b.total)}, Paid ${inr(paid(b))}, Balance ${inr(bal(b))}. Thank you!`;
+function confirmed(b){modal(`<h2>Booking confirmed ✅</h2><p>${esc(b.name)} · ${fd(b.date)} · ${ft(b.start)} - ${ft(b.end)}</p><p>Total ${inr(b.total)} · Paid ${inr(paid(b))} · Balance ${inr(bal(b))}</p><div class="row" style="justify-content:flex-start"><a class="btn" style="text-decoration:none" target="_blank" href="${waURL(b,waTxt(b))}" onclick="closeM()">Send on WhatsApp</a><button class="ghost" onclick="closeM()">Close</button></div>`)}
+const tset=(id,m)=>{$('#'+id+'h').value=(Math.floor(m/60)%12)||12;$('#'+id+'m').value=String(m%60).padStart(2,'0');$('#'+id+'a').value=m%1440<720?'AM':'PM'};
+function openB(id){const b=S.bookings.find(x=>x.id==id),live=b.status=='confirmed';
+modal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">${esc(b.name)}</h2><span class="badge">${b.status}</span></div><p class="sub">${esc(b.phone)} · ${fd(b.date)} · ${ft(b.start)} - ${ft(b.end)} · ${b.guests} guests</p><p>${b.type?esc(b.type)+' · ':''}${esc(b.pkgName)}</p>
+<div class="card"><div class="fr"><span>Total</span><b>${inr(b.total)}</b></div><div class="fr"><span>Paid</span><b>${inr(paid(b))}</b></div><div class="fr"><span>Balance</span><b class="good">${inr(bal(b))}</b></div></div>
+<h2 style="font-size:18px">Payments</h2>${b.payments.map(p=>`<div class="fr"><span class="sub">${fd(p.date)} · ${p.kind||'payment'} · ${p.method}${p.ref?' · '+esc(p.ref):''}</span><span>${inr(p.amt)}</span></div>`).join('')||'<p class="sub">No payments yet.</p>'}
+${live&&bal(b)>0?`<div class="g" style="margin-top:12px">${F('Balance amount (₹)',`<input id="cp" type="number" value="${bal(b)}">`)}${F('Method',methods('cm'))}${F('Reference (optional)','<input id="cr">','full')}</div><button class="btn" style="width:100%;margin-top:14px" onclick="collect('${b.id}')">Record balance payment</button>`:''}
+${live?`<h2 style="font-size:18px;margin-top:22px">Change time</h2><div class="g">${F('Start time',`<div class="g3">${hs('ts')}${ms('ts')}</div>`)}${F('End time',`<div class="g3">${hs('te')}${ms('te')}</div>`)}</div><button class="btn" style="width:100%;margin-top:14px" onclick="newTime('${b.id}')">Save new time</button>`:''}
+<div class="row"><a class="ghost" style="text-decoration:underline" target="_blank" href="${waURL(b,waTxt(b))}">WhatsApp</a>${live?`<button class="btn" onclick="cancelB('${b.id}')">Cancel booking</button>`:'<span></span>'}<button class="ghost" onclick="closeM()">Close</button></div>`);
+if(live){tset('ts',b.start);tset('te',b.end)}}
+function collect(id){const b=S.bookings.find(x=>x.id==id),a=+$('#cp').value;if(!(a>0))return;b.payments.push({amt:a,date:today(),method:$('#cm').value,ref:v('cr'),kind:'balance'});save();closeM();render()}
+function newTime(id){const b=S.bookings.find(x=>x.id==id),s=tm('ts'),e=tm('te');if(e<=s)return alert('End time must be after start time.');
+ const o=dayList(b.date).find(o=>o.id!=id&&s<o.end&&e>o.start);if(o)return alert(`Clashes with ${o.name}'s slot (${ft(o.start)} - ${ft(o.end)}).`);b.start=s;b.end=e;save();closeM();render()}
+function cancelB(id){modal(`<h2>Cancel booking</h2><p class="sub">Choose how the advance amount should be handled.</p><br>${F('Reason (optional)','<input id="cx">')}<div class="row"><button class="btn" onclick="doCancel('${id}',0)">With Advance</button><button class="btn" onclick="doCancel('${id}',1)">Without Advance</button></div><p class="sub" style="margin-top:16px;line-height:1.7"><b>With Advance:</b> booking is cancelled and the advance is NOT added to total collections.<br><b>Without Advance:</b> booking is cancelled and the advance stays in total collections.</p><div class="row" style="justify-content:flex-start"><button class="ghost" onclick="closeM()">Keep booking</button></div>`)}
+function doCancel(id,keep){const b=S.bookings.find(x=>x.id==id);b.status='cancelled';b.keep=!!keep;b.reason=v('cx');save();closeM();render()}
+function rep(m){const rec=sum(allPay().filter(p=>p.date.startsWith(m)).map(p=>p.amt)),ex=S.expenses.filter(e=>e.date.startsWith(m)),e=sum(ex.map(x=>x.amt)),tr=sum(S.transfers.filter(x=>x.date.startsWith(m)).map(x=>x.amt));
+ return{rec,ex,exp:e,net:rec-e,tr,n:S.bookings.filter(b=>b.date.startsWith(m)&&b.status!='cancelled').length}}
+/* ===== booking ===== */
+function newBooking(){modal(`<h2>Create New Booking</h2><p class="sub">Single room · overlaps are blocked</p><br><div class="g">
+${F('Type','<input id="bt" placeholder="Type here, e.g. Birthday, Anniversary, Movie">')}
+${F('Package',`<select id="bp" onchange="pkChange()">${S.packages.map(p=>`<option value="${p.id}">${esc(p.name)} (${inr(p.price)})</option>`).join('')}</select>`)}
+${F('Date',`<input id="bd" type="date" value="${today()}" style="width:100%">`)}
+${F('Start time',`<div class="g3">${hs('s')}${ms('s').replace('</select><select','</select><select')}</div>`)}
+${F('End time (blank = package duration)',`<div class="g3">${hs('e',1)}${ms('e')}</div>`)}
+${F('Customer name','<input id="bn">')}${F('Phone',`<input id="bph" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit number" oninput="this.value=this.value.replace(/\\D/g,'')">`)}${F('Guests','<input id="bg" type="number" min="1">')}
+${F('Add-ons total (₹) (optional)','<input id="ba" type="number" value="0">')}${F('Advance (₹)','<input id="bad" type="number" value="500">')}
+${F('Advance method',methods('bm'))}${F('Transaction ref (optional)','<input id="br">')}</div>
+<div class="row"><button class="ghost" onclick="closeM()">Cancel</button><button class="btn" onclick="saveB()">Confirm booking</button></div>`);
+ $('#sh').value=2;$('#sa').value='PM';pkChange()}
+const pkChange=()=>{const p=pkg($('#bp').value);if(p)$('#bg').value=p.inc};
+function saveB(){const p=pkg($('#bp').value),d=$('#bd').value,s=tm('s');let e=tm('e');const g=+$('#bg').value,name=v('bn');
+ if(e===null)e=s+p.dur;if(e<=s)return alert('End time must be after start time.');
+ if(!name||!d||v('bph').length<10)return alert('Customer name, date and a 10-digit phone number are required.');if(g>p.max)return alert(`Max ${p.max} guests for this package.`);
+ for(const o of dayList(d)){if(s<o.end&&e>o.start)return alert(`Clashes with ${o.name}'s slot (${ft(o.start)} - ${ft(o.end)}).`)}
+ const total=p.price+Math.max(0,g-p.inc)*p.rate+(+$('#ba').value||0),adv=+$('#bad').value||0,b={id:uid(),type:v('bt'),pkgName:p.name,date:d,start:s,end:e,name,phone:v('bph'),guests:g,total,status:'confirmed',payments:[]};
+ if(adv>0)b.payments.push({amt:adv,date:today(),method:$('#bm').value,ref:v('br'),kind:'advance'});
+ S.bookings.push(b);save();render();confirmed(b)}
+/* ===== expenses, transfers, packages ===== */
+function addExp(){modal(`<h2>Add expense</h2><br><div class="g">${F('Title','<input id="et">','full')}${F('Amount (₹)','<input id="ea" type="number">')}${F('Payment method',methods('em'))}${F('Date',`<input id="ed" type="date" value="${today()}" style="width:100%">`)}${F('Vendor','<input id="ev">')}${F('Bill / invoice ref (optional)','<input id="er">')}<div></div>${F('Notes (optional)','<input id="en">','full')}</div>
+<div class="row"><button class="ghost" onclick="closeM()">Cancel</button><button class="btn" onclick="saveExp()">Save expense</button></div>`)}
+function saveExp(){const a=+$('#ea').value;if(!v('et')||!(a>0))return alert('Title and amount are required.');S.expenses.push({id:uid(),title:v('et'),amt:a,method:$('#em').value,date:$('#ed').value,vendor:v('ev'),ref:v('er'),notes:v('en')});save();closeM();render()}
+function addTr(){modal(`<h2>Log transfer</h2><br><div class="g">${F('Amount (₹)','<input id="ta" type="number">')}${F('Method',methods('tm'))}${F('Date',`<input id="td" type="date" value="${today()}" style="width:100%">`)}${F('Bank reference (optional)','<input id="tr">')}${F('Purpose','<input id="tp" value="Monthly Family / Mother Transfer">','full')}${F('Notes (optional)','<input id="tn">','full')}</div>
+<div class="row"><button class="ghost" onclick="closeM()">Cancel</button><button class="btn" onclick="saveTr()">Save transfer</button></div>`)}
+function saveTr(){const a=+$('#ta').value;if(!(a>0))return alert('Enter an amount.');S.transfers.push({id:uid(),amt:a,method:$('#tm').value,date:$('#td').value,ref:v('tr'),purpose:v('tp'),notes:v('tn')});save();closeM();render()}
+function pkgForm(id){const p=id?pkg(id):{name:'',price:'',dur:120,inc:4,max:10,rate:0,desc:''};
+ modal(`<h2>${id?'Edit':'Add'} package</h2><br><div class="g">${F('Name',`<input id="pn" value="${esc(p.name)}">`,'full')}${F('Base price (₹)',`<input id="pr" type="number" value="${p.price}">`)}${F('Duration (min)',`<input id="pd" type="number" value="${p.dur}">`)}${F('Included guests',`<input id="pi" type="number" value="${p.inc}">`)}${F('Max guests',`<input id="px" type="number" value="${p.max}">`)}${F('Extra guest rate (₹)',`<input id="pe" type="number" value="${p.rate}">`)}<div></div>${F('Description',`<input id="pds" value="${esc(p.desc)}">`,'full')}</div>
+<div class="row"><button class="ghost" onclick="closeM()">Cancel</button><button class="btn" onclick="savePkg('${id||''}')">${id?'Save':'Add'} package</button></div>`)}
+function savePkg(id){const o={name:v('pn'),price:+v('pr'),dur:+v('pd'),inc:+v('pi'),max:+v('px'),rate:+v('pe'),desc:v('pds')};if(!o.name||!o.price)return alert('Name and price are required.');
+ id?Object.assign(pkg(id),o):S.packages.push({id:uid(),...o});save();closeM();render()}
+/* ===== PDF (opens print dialog → Save as PDF) ===== */
+function pdfModal(){modal(`<h2>Download report PDF</h2><p class="sub">Choose the month for the report.</p><br>${F('Month',`<input type="month" id="pm" value="${M}" style="width:100%">`)}<div class="row"><button class="ghost" onclick="closeM()">Cancel</button><button class="btn" onclick="pdf()">Download PDF</button></div>`)}
+async function pdf(){const m=$('#pm').value;if(!m)return;
+ try{await new Promise((ok,no)=>{if(window.jspdf)return ok();const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)})}catch(e){return alert('Internet is needed once to load the PDF tool.')}
+ const d=new jspdf.jsPDF(),r=rep(m),W=210,Rs=n=>'Rs. '+Number(n).toLocaleString('en-IN'),tr=S.transfers.filter(x=>x.date.startsWith(m)).sort((a,b)=>a.date.localeCompare(b.date));let y=58;
+ const col=c=>d.setTextColor(...c),sec=t=>{if(y>260){d.addPage();y=20}d.setFont('helvetica','bold');d.setFontSize(13);col([126,87,194]);d.text(t,14,y);y+=9};
+ const line=(a,b,bold,c,i,mid)=>{if(y>275){d.addPage();y=20}d.setFillColor(...(i%2?[255,255,255]:[246,241,255]));d.rect(14,y-6,W-28,10,'F');d.setFont('helvetica',bold?'bold':'normal');d.setFontSize(10);col(c||[42,31,61]);d.text(a,17,y);if(mid)d.text(mid,125,y);d.text(b,W-17,y,{align:'right'});y+=10};
+ d.setFillColor(126,87,194);d.rect(0,0,W,36,'F');col([255,255,255]);d.setFont('helvetica','bold');d.setFontSize(24);d.text('VIBETRA',14,16);d.setFont('helvetica','normal');d.setFontSize(11);d.text('Monthly Profit & Loss Statement',14,26);d.text(mo(m),W-14,26,{align:'right'});
+ col([123,111,147]);d.setFontSize(10);d.text(`${r.n} bookings  |  Generated on ${fd(today())}`,14,46);
+ sec('Summary');[['Actual Realized Receipts',r.rec],['Total Operating Expenses',r.exp],['Net Operating Profit',r.net,1],['Family Transfers',r.tr],['Operating Profit minus Family Transfers',r.net-r.tr,1]].forEach((x,i)=>line(x[0],Rs(x[1]),x[2],x[2]?(x[1]<0?[224,52,95]:[15,159,118]):0,i));
+ y+=8;sec('Expenses');r.ex.length?r.ex.forEach((e,i)=>line(fd(e.date)+'   '+e.title,Rs(e.amt),0,0,i,e.vendor||'')):line('No expenses','',0,0,0);
+ y+=8;sec('Family Transfers');tr.length?tr.forEach((e,i)=>line(fd(e.date)+'   '+e.purpose,Rs(e.amt),0,0,i,e.method)):line('No transfers','',0,0,0);
+ const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFontSize(8);col([150,140,170]);d.text(`VIBETRA  |  Page ${i} of ${n}`,W/2,290,{align:'center'})}
+ d.save(`VIBETRA-Report-${m}.pdf`);closeM()}
+/* ===== login ===== */
+const login=async()=>{if(LOCAL){if($('#pin').value==PIN){localStorage.setItem('vib_in','1');$('#login').style.display='none';render()}else alert('Wrong PIN');return}
+ try{await auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pin').value);sessionStorage.setItem('vib_s','1');$('#pin').value=''}catch(e){alert('Login failed: wrong email or password.')}};
+const logout=()=>{if(LOCAL){localStorage.removeItem('vib_in');$('#pin').value='';$('#login').style.display='flex'}else auth.signOut()};
+if(LOCAL){if(!localStorage.getItem('vib_in'))$('#login').style.display='flex'}
+else{$('#em').style.display='block';$('#lsub').textContent='Sign in';$('#pin').placeholder='Password';$('#login').style.display='flex';
+ if(typeof firebase=='undefined')alert('Could not load Firebase. Check your internet connection.');
+ else{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+  const boot=()=>auth.onAuthStateChanged(u=>{if(u){$('#login').style.display='none';startCloud(u)}else{unsubs.forEach(f=>f());unsubs=[];UID=null;S=empty();$('#login').style.display='flex';render()}});
+  ASK_LOGIN_EACH_TIME?auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).then(()=>sessionStorage.getItem('vib_s')?0:auth.signOut()).catch(()=>{}).then(boot):boot()}}
+$('#modal').addEventListener('click',e=>{if(e.target.id=='modal')closeM()});
+render();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
