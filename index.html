@@ -43,6 +43,8 @@ label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(-
 #modal.on{display:flex;animation:fade .2s ease-out}#modal .card{width:100%;max-width:800px;margin:auto;background:#fff;border-radius:28px;padding:28px;box-shadow:0 30px 70px -20px rgba(80,50,150,.45);animation:pop .28s cubic-bezier(.2,.9,.3,1.1)}
 #modal .card .card{max-width:none;margin:0 0 18px;padding:8px 18px;border-radius:18px;background:var(--field);box-shadow:none;animation:none}@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
 .row{display:flex;justify-content:space-between;gap:12px;margin-top:20px}
+.badge.cancelled{background:#fdecef;color:var(--bad);border-color:#f5b5c4}
+.badge.completed{background:#e6f8f1;color:var(--good);border-color:#a6e3cb}
 .badge{border:1px solid var(--line);background:var(--soft);color:var(--accent);border-radius:20px;padding:3px 11px;font-size:12px;font-weight:700}
 .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}.pk .card{margin:0;display:flex;flex-direction:column}
 .fr{display:flex;justify-content:space-between;padding:13px 0;border-top:1px solid var(--line)}.fr:first-child{border:0}
@@ -131,7 +133,9 @@ const v=id=>$('#'+id).value.trim();
 let page='dashboard',D=today(),M=today().slice(0,7),FS='';
 const pages={dashboard:'Dashboard',schedule:'Room Schedule',bookings:'All Bookings',crm:'Customers CRM',expenses:'Operating Expenses',ledger:"Mother's Ledger",reports:'Financial Reports',packages:'Package Settings'};
 const go=p=>{page=p;render();if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$('#main').animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'})};
-function render(){
+function fixBad(){let ch=0;S.bookings.forEach(b=>{if(!isFinite(b.end)&&isFinite(b.start)){const p=S.packages.find(x=>x.name==b.pkgName);b.end=b.start+(+(p&&p.dur)||120);ch=1}
+ if(b.status=='confirmed'&&b.payments.length&&b.total-paid(b)<=0){b.status='completed';ch=1}});if(ch)save()}
+  function render(){fixBad();
  $('#nav').innerHTML=Object.entries(pages).map(([k,n])=>`<a class="${k==page?'on':''}" onclick="go('${k}')">${n}</a>`).join('');
  $('#main').innerHTML=R[page]();window.scrollTo(0,0);if(innerWidth<=900){const a=$('#nav a.on');a&&a.scrollIntoView({inline:'center',block:'nearest'})}}
 const head=(t,s,r='')=>`<div class="top"><div><h1>${t}</h1><p class="sub">${s}</p></div><div style="display:flex;gap:10px;align-items:center">${r}</div></div>`;
@@ -145,7 +149,7 @@ dashboard(){const t=today(),col=sum(allPay().filter(p=>p.date==t).map(p=>p.amt))
 schedule(){return head('Room Schedule','Single room. Overlapping bookings are blocked.',`<input type="date" value="${D}" onchange="D=this.value;render()">`)+`<div class="card">${sched(D,'Nothing booked on this date.')}</div>`},
 bookings(){const l=S.bookings.filter(b=>!FS||b.status==FS).sort((a,b)=>b.date.localeCompare(a.date)||b.start-a.start);
  return head('All Bookings','Every booking with payment status',`<select style="width:auto" onchange="FS=this.value;render()"><option value="">All statuses</option>${['confirmed','completed','cancelled'].map(s=>`<option ${FS==s?'selected':''}>${s}</option>`).join('')}</select><button class="btn" onclick="newBooking()">New Booking</button>`)+
- tbl(['Date','Customer','Slot','Total','Balance','Status',''],l.map(b=>`<tr><td>${fd(b.date)}</td><td>${esc(b.name)}<br>${esc(b.phone)}</td><td>${ft(b.start)} - ${ft(b.end)}</td><td>${inr(b.total)}</td><td>${inr(bal(b))}</td><td><span class="badge">${b.status}</span></td><td><button class="ghost" onclick="openB('${b.id}')">Open</button></td></tr>`),'No bookings yet.')},
+ tbl(['Date','Customer','Slot','Total','Balance','Status',''],l.map(b=>`<tr><td>${fd(b.date)}</td><td>${esc(b.name)}<br>${esc(b.phone)}</td><td>${ft(b.start)} - ${ft(b.end)}</td><td>${inr(b.total)}</td><td>${inr(bal(b))}</td><td><span class="badge ${b.status}">${b.status}</span></td><td><button class="ghost" onclick="openB('${b.id}')">Open</button></td></tr>`),'No bookings yet.')},
 crm(){return head('Customers CRM','Built automatically from bookings',`<input style="width:300px" placeholder="Search name or phone" value="${esc(window.Q||'')}" oninput="Q=this.value;$('#crmT').innerHTML=crmT()">`)+`<div id="crmT">${crmT()}</div>`},
 expenses(){const l=S.expenses.filter(e=>e.date.startsWith(M)).sort((a,b)=>b.date.localeCompare(a.date));
  return head('Operating Expenses','Month total: '+inr(sum(l.map(e=>e.amt))),`<input type="month" value="${M}" onchange="M=this.value;render()"><button class="btn" onclick="addExp()">Add expense</button>`)+
@@ -169,7 +173,7 @@ const waTxt=b=>`🎉 VIBETRA Booking Confirmed! 🎉\nHello ${b.name}, your Slot
 function confirmed(b){modal(`<h2>Booking confirmed ✅</h2><p>${esc(b.name)} · ${fd(b.date)} · ${ft(b.start)} - ${ft(b.end)}</p><p>Total ${inr(b.total)} · Paid ${inr(paid(b))} · Balance ${inr(bal(b))}</p><div class="row" style="justify-content:flex-start"><a class="btn" style="text-decoration:none" target="_blank" href="${waURL(b,waTxt(b))}" onclick="closeM()">Send on WhatsApp</a><button class="ghost" onclick="closeM()">Close</button></div>`)}
 const tset=(id,m)=>{$('#'+id+'h').value=(Math.floor(m/60)%12)||12;$('#'+id+'m').value=String(m%60).padStart(2,'0');$('#'+id+'a').value=m%1440<720?'AM':'PM'};
 function openB(id){const b=S.bookings.find(x=>x.id==id),live=b.status=='confirmed';
-modal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">${esc(b.name)}</h2><span class="badge">${b.status}</span></div><p class="sub">${esc(b.phone)} · ${fd(b.date)} · ${ft(b.start)} - ${ft(b.end)} · ${b.guests} guests</p><p>${b.type?esc(b.type)+' · ':''}${esc(b.pkgName)}</p>
+modal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">${esc(b.name)}</h2><span class="badge ${b.status}">${b.status}</span></div><p class="sub">${esc(b.phone)} · ${fd(b.date)} · ${ft(b.start)} - ${ft(b.end)} · ${b.guests} guests</p><p>${b.type?esc(b.type)+' · ':''}${esc(b.pkgName)}</p>
 <div class="card"><div class="fr"><span>Total</span><b>${inr(b.total)}</b></div><div class="fr"><span>Paid</span><b>${inr(paid(b))}</b></div><div class="fr"><span>Balance</span><b class="good">${inr(bal(b))}</b></div></div>
 <h2 style="font-size:18px">Payments</h2>${b.payments.map(p=>`<div class="fr"><span class="sub">${fd(p.date)} · ${p.kind||'payment'} · ${p.method}${p.ref?' · '+esc(p.ref):''}</span><span>${inr(p.amt)}</span></div>`).join('')||'<p class="sub">No payments yet.</p>'}
 ${live&&bal(b)>0?`<div class="g" style="margin-top:12px">${F('Balance amount (₹)',`<input id="cp" type="number" value="${bal(b)}">`)}${F('Method',methods('cm'))}${F('Reference (optional)','<input id="cr">','full')}</div><button class="btn" style="width:100%;margin-top:14px" onclick="collect('${b.id}')">Record balance payment</button>`:''}
